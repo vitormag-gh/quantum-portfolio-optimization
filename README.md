@@ -5,7 +5,7 @@
 Research repository for a controlled evaluation of the **Quantum Approximate Optimization Algorithm (QAOA)** applied to a discrete multi-asset ETF portfolio. The model combines Markowitz mean–variance optimization, transaction costs, and a residual cash position earning a risk-free return.
 
 **Research status:** Experimental design / implementation in progress  
-**Framework version:** QPO Master Research Framework — **S1 v1.3** (working specification)  
+**Framework version:** QPO Master Research Framework — **S1 v1.4** (working specification)  
 **Primary target:** QAIO 2027 — submission planned for **December 3, 2026**  
 **Lab preview:** **December 11, 2026**  
 **Fallback target:** QUANTICS 2027 — submission planned for **March 25, 2027** (reconfirm official call and deadline before submission)
@@ -38,7 +38,7 @@ The numbered stages are our **permanent project reference**. Use labels such as 
 
 ```mermaid
 flowchart TD
-    S1["S1 · Financial data & experiment specification<br/>8 ETFs · monthly total returns · risk-free rate<br/>expected returns · covariance · previous holdings"]
+    S1["S1 · Financial data & experiment specification<br/>8 ETFs · 2005–2025 history · 2012–2025 tests<br/>risk-free rate · expected returns · covariance"]
     S2["S2 · Portfolio optimization<br/>Binary ETF selection · 12.5% blocks<br/>residual cash · variance · transaction costs"]
     S3["S3 · QUBO & Ising transformation<br/>Q matrix · Pauli-Z / ZZ · cost Hamiltonian<br/>energy-equivalence unit tests"]
     S4["S4 · Classical benchmarks<br/>Exact enumeration · simulated annealing<br/>random-sampling control"]
@@ -58,7 +58,7 @@ flowchart TD
 
 | Stage | Question | Methods / algorithms | Expected deliverables |
 |---|---|---|---|
-| **S1 — Data** | Which investable assets and inputs are used? | Adjusted/total-return data, sample means, sample covariance, Treasury-bill benchmark, rolling windows | Validated data, assumptions, scenario registry |
+| **S1 — Data** | Which investable assets and inputs are used? | Adjusted/total-return data, 2005–2025 archive, 60-month rolling windows, Treasury-bill benchmark, ETF inception and proxy checks | Validated data, assumptions, scenario registry |
 | **S2 — Portfolio model** | What is an economically valid decision? | Binary ETF blocks, cash residual, Markowitz mean–variance, turnover cost | Objective and allocation-identity tests |
 | **S3 — QUBO/Ising** | How is the financial objective encoded in a circuit? | QUBO algebra, Pauli-Z mapping, Hamiltonian construction | Q matrix, Ising coefficients, exhaustive energy equivalence |
 | **S4 — Classical baselines** | What is the true optimum and how hard is the problem? | Exact enumeration, simulated annealing, random feasible sampling | Ground truth for all tested cases and baseline distributions |
@@ -75,7 +75,7 @@ flowchart TD
 
 ---
 
-## 3. S1 v1.3 — Financial data and investment universe
+## 3. S1 v1.4 — Financial data and investment universe
 
 ### 3.1 Proposed eight-ETF universe
 
@@ -96,7 +96,8 @@ flowchart TD
 
 | Element | Working assumption |
 |---|---|
-| Data window | 2015–2025 monthly total returns, subject to availability |
+| Historical archive | **2005–2025** monthly total returns; retain each ETF’s full *available* history without inventing pre-inception observations |
+| Primary experimental period | **2012–2025**, conditional on a validated common history and full prior estimation window for all eight ETFs |
 | Estimation window | Trailing 60 months; no forward-looking inputs |
 | Return estimate | Historical mean of monthly ETF total returns |
 | Risk estimate | Sample covariance matrix of monthly returns |
@@ -106,7 +107,15 @@ flowchart TD
 | Initial holdings | Explicit binary previous portfolio for each experiment |
 | Evaluation | In-sample optimizer diagnostics and strictly subsequent out-of-sample returns where available |
 
-**Guardrails:** Avoid look-ahead bias; align all observations by date; use consistent monthly units for expected returns, covariance, risk-free return, and costs. Prefer pre-specified test dates, not dates chosen because they produce attractive results.
+**Guardrails:** Avoid look-ahead bias; align all observations by date; use consistent monthly units for expected returns, covariance, risk-free return, and costs. Prefer pre-specified test dates, not dates chosen because they produce attractive results. Confirm the first valid rebalance date from actual available prices and 60 prior monthly returns; **2012 is a target, not a guaranteed starting date**.
+
+#### 3.2.1 Historical regimes and optional 2008 crisis extension
+
+Preserve the entire 2005–2025 archive to cover the pre-crisis period and subsequent regimes. The **primary, directly observed ETF study** will use 2012–2025 (or the first later date for which every selected ETF has a complete 60-month estimation window). This permits comparisons across market environments including the COVID-19 shock and the 2022 rate/inflation period.
+
+The **2008–2009 global financial crisis** is a *conditional secondary experiment*, not part of the primary ETF backtest by default. Several selected ETFs did not trade throughout the required pre-crisis estimation window. A valid out-of-sample 2008 exercise therefore requires separately sourced, contemporaneously available historical index or investable-fund proxies with sufficient pre-2008 history. For every proxy, document the source, mapped ETF exposure, currency, total-return conventions, inception and availability dates, fee/tracking assumptions, and comparability limitations. Never present proxy performance as actual ETF returns.
+
+Do not splice pre-inception proxy values onto ETF prices silently. Maintain separate **observed-ETF** and **proxy-based crisis** datasets, with separate estimates, results and labels. Defer the crisis study if proxy validation would jeopardize the December conference deliverables.
 
 ### 3.3 Binary portfolio policy: Option C (primary model)
 
@@ -303,7 +312,7 @@ The quantum program must **measure bitstrings and evaluate their actual financia
 | Trading cost `tau` | Zero / moderate / high | Test rebalancing/turnover sensitivity |
 | QAOA depth `p` | 1 / 2 | Test expressiveness versus noise |
 | Execution environment | Noiseless / noisy / real hardware | Attribute device-related degradation |
-| Historical rebalance date | Small pre-specified set | Check sensitivity to market regime/data |
+| Historical rebalance date | Pre-specified dates within validated 2012–2025 primary period | Check sensitivity to market regime/data |
 
 A complete grid may be too expensive on real hardware. Evaluate a wider grid classically and in simulation, then a **pre-specified reduced subset** on the QPU within available access/budget. Report which cells were run and which were not.
 
@@ -358,7 +367,7 @@ A follow-on **Financial Analysts Journal** study, if justified and permitted und
 
 | Date / phase | Milestone | Evidence required |
 |---|---|---|
-| **Nov 9–12, 2026** | S1–S2: lock financial formulation and scenario definitions | Data specification, ETF history validation, cash and transaction-cost identities |
+| **Nov 9–12, 2026** | S1–S2: lock financial formulation and scenario definitions | 2005–2025 archive plan, verified inception dates, primary 2012–2025 window, cash and transaction-cost identities |
 | **Nov 13–16** | S3–S4: QUBO plus exact benchmarks | 256-bitstring consistency tests; exact optima; annealing baseline |
 | **Nov 17–21** | S5: QAOA simulation | Working circuits, COBYLA traces, p=1/2 comparison |
 | **Nov 22** | **QAIO go/no-go review** | Validated simulation, coherent claim, hardware access and a credible path to submission |
@@ -461,7 +470,8 @@ Review source articles and bibliographic metadata again when writing the formal 
 
 ## 15. Definition of done for the first conference paper
 
-- [ ] Data are reproducible, aligned, and free from known look-ahead leakage.
+- [ ] Data are reproducible, aligned, and free from known look-ahead leakage; ETF inception dates and 60-month lookback eligibility are validated.
+- [ ] The 2005–2025 historical archive is preserved; primary 2012–2025 ETF evidence is kept separate from any optional proxy-based 2008–2009 crisis experiment.
 - [ ] Cash plus ETF allocations equal 100% for all 256 bitstrings.
 - [ ] QUBO/Ising transformations reproduce the original objective for all bitstrings.
 - [ ] Exact classical optimum and secondary benchmarks are documented for each experimental scenario.
@@ -474,4 +484,9 @@ Review source articles and bibliographic metadata again when writing the formal 
 
 ---
 
-**Project convention:** `QPO S1 v1.3` is the current working financial specification; `S1–S8` are stable workflow labels. Scope changes should be recorded explicitly in the repository rather than silently replacing earlier assumptions.
+**Project convention:** `QPO S1 v1.4` is the current working financial specification; `S1–S8` are stable workflow labels. Scope changes should be recorded explicitly in the repository rather than silently replacing earlier assumptions.
+
+**Scope change log**
+
+- **S1 v1.4 (2026-11-09):** Extended the data archive to 2005–2025; identified 2012–2025 as the primary ETF experimental period subject to complete 60-month lookback eligibility; reserved a distinct, proxy-validated 2008–2009 crisis analysis as optional. No changes to the eight-ETF/residual-cash decision model or S2–S8 workflow.
+- **S1 v1.3:** Established the eight-ETF, 12.5%-block, cash-aware Markowitz/QAOA study and controlled experimental design.
