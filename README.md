@@ -1,8 +1,5 @@
 # QAOA Portfolio Lab
 
-# quantum-portfolio-optimization
-Experimental benchmarking of QAOA for cash-aware ETF portfolio optimization, incorporating Markowitz risk, transaction costs, classical baselines, and real IBM quantum hardware.
-
 **Cash-aware ETF portfolio optimization with classical benchmarks and real quantum hardware**
 
 Research repository for a controlled evaluation of the **Quantum Approximate Optimization Algorithm (QAOA)** applied to a discrete multi-asset ETF portfolio. The model combines Markowitz mean–variance optimization, transaction costs, and a residual cash position earning a risk-free return.
@@ -120,16 +117,16 @@ We have **eight ETF decision variables**, each encoded with one qubit:
 
 Define ETF weights and cash residual:
 
-\[
+$$
 w_i=\frac{x_i}{8},\qquad
 w_{\mathrm{cash}}=1-\frac{1}{8}\sum_{i=1}^{8}x_i.
-\]
+$$
 
 The full-investment identity is automatic:
 
-\[
+$$
 \sum_{i=1}^{8}w_i+w_{\mathrm{cash}}=1.
-\]
+$$
 
 **Examples:**
 
@@ -174,27 +171,27 @@ Let:
 
 For the chosen fixed-block policy, expected portfolio return is
 
-\[
+$$
 \mathbb{E}[R_p]
 =r_f+\frac18(\mu-r_f\mathbf{1})^\top x,
-\]
+$$
 
 and portfolio variance is
 
-\[
+$$
 \sigma_p^2=\frac{1}{64}x^\top\Sigma x.
-\]
+$$
 
 The **optimization objective**, omitting the constant `-r_f` (which does not change the minimizer), is
 
-\[
+$$
 \boxed{
 C(x)=
 -\frac18(\mu-r_f\mathbf{1})^\top x
 +\frac{\lambda}{64}x^\top\Sigma x
 +\frac{\tau}{8}\sum_{i=1}^{8}|x_i-x_i^{\mathrm{prev}}|
 }
-\]
+$$
 
 This model simultaneously accounts for expected **excess return**, portfolio **variance**, and ETF **turnover costs**. Portfolio volatility `sigma_p`, Sharpe ratio, and return net of costs are computed as reported metrics; **variance**, not volatility, enters the quadratic objective.
 
@@ -210,16 +207,16 @@ The turnover term counts executed changes in ETF allocation. The model does not 
 
 For known previous holdings and binary target decisions:
 
-\[
+$$
 |x_i-x_i^{\mathrm{prev}}|
 =x_i^{\mathrm{prev}}+(1-2x_i^{\mathrm{prev}})x_i.
-\]
+$$
 
 The transaction-cost expression is therefore **linear in `x` plus a constant**, while the covariance term is quadratic. We can rewrite the objective as a QUBO:
 
-\[
+$$
 C(x)=x^\top Qx+c_0.
-\]
+$$
 
 The matrix `Q` and offset `c_0` are implementation artifacts, **not new optimization methods**. Different software libraries use different diagonal/upper-triangular conventions, so we will validate every encoding against the original financial objective.
 
@@ -227,9 +224,9 @@ The matrix `Q` and offset `c_0` are implementation artifacts, **not new optimiza
 
 Map each classical binary variable to the Pauli-Z basis:
 
-\[
+$$
 x_i\mapsto\frac{I-Z_i}{2}.
-\]
+$$
 
 This produces a diagonal **cost Hamiltonian** `H_C`, composed of constant, `Z_i`, and `Z_i Z_j` terms. Each computational-basis state `|x⟩` must have an energy equal to `C(x)` **up to a documented constant offset**.
 
