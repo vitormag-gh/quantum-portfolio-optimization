@@ -5,7 +5,7 @@
 Research repository for a controlled evaluation of the **Quantum Approximate Optimization Algorithm (QAOA)** applied to a discrete multi-asset ETF portfolio. The model combines Markowitz mean–variance optimization, transaction costs, and a residual cash position earning a risk-free return.
 
 **Research status:** Experimental design / implementation in progress  
-**Framework version:** QPO Master Research Framework — **S1 v1.4** (working specification)  
+**Framework version:** QPO Master Research Framework **v1.5** — **S1 financial specification v1.4 unchanged**; methodological safeguards revised **November 10, 2026**  
 **Primary target:** QAIO 2027 — submission planned for **December 3, 2026**  
 **Lab preview:** **December 11, 2026**  
 **Fallback target:** QUANTICS 2027 — submission planned for **March 25, 2027** (reconfirm official call and deadline before submission)
@@ -19,6 +19,8 @@ Research repository for a controlled evaluation of the **Quantum Approximate Opt
 **Primary research question**
 
 > How accurately and reliably can gate-based QAOA optimize a transaction-cost-aware ETF portfolio with residual risk-free cash on real quantum hardware, compared with exact classical optimization?
+
+The scope is a **small, auditable hardware benchmark**, not a quantum-speedup or scalable-production-portfolio demonstration. Eight binary assets allow exhaustive verification of the **256 discrete portfolio energies**; they do **not** allow exhaustive verification of the continuous QAOA angle landscape.
 
 We aim to measure:
 
@@ -40,11 +42,11 @@ The numbered stages are our **permanent project reference**. Use labels such as 
 flowchart TD
     S1["S1 · Financial data & experiment specification<br/>8 ETFs · 2005–2025 history · 2012–2025 tests<br/>risk-free rate · expected returns · covariance"]
     S2["S2 · Portfolio optimization<br/>Binary ETF selection · 12.5% blocks<br/>residual cash · variance · transaction costs"]
-    S3["S3 · QUBO & Ising transformation<br/>Q matrix · Pauli-Z / ZZ · cost Hamiltonian<br/>energy-equivalence unit tests"]
-    S4["S4 · Classical benchmarks<br/>Exact enumeration · simulated annealing<br/>random-sampling control"]
-    S5["S5 · Quantum method<br/>QAOA p=1,2 · cost/mixer layers<br/>COBYLA parameter tuning · simulation"]
-    S6["S6 · Physical quantum execution<br/>IBM QPU · transpilation · shots<br/>job IDs · bitstring counts · noise controls"]
-    S7["S7 · Experimental comparisons<br/>optimality gap · success probability<br/>cash/turnover decisions · uncertainty · cost"]
+    S3["S3 · QUBO & Ising transformation<br/>Q matrix · up to 28 pairwise ZZ couplings<br/>all-256-state energy tests"]
+    S4["S4 · Classical benchmarks<br/>256-state exact enumeration · simulated annealing<br/>random control · optional 10–12-asset simulation"]
+    S5["S5 · Quantum method<br/>QAOA p=1,2 · COBYLA angle tuning<br/>simulation-frozen versus optional QPU-refined angles"]
+    S6["S6 · Physical quantum execution<br/>IBM QPU · hardware routing and gate counts<br/>locked protocols · job IDs · noise controls"]
+    S7["S7 · Experimental comparisons<br/>success probability · objective gaps<br/>cash/turnover deviation · uncertainty · hardware cost"]
     S8["S8 · Research dissemination<br/>QAIO submission / QUANTICS backup<br/>December 11 laboratory presentation"]
     S1 --> S2 --> S3
     S3 --> S4
@@ -60,11 +62,11 @@ flowchart TD
 |---|---|---|---|
 | **S1 — Data** | Which investable assets and inputs are used? | Adjusted/total-return data, 2005–2025 archive, 60-month rolling windows, Treasury-bill benchmark, ETF inception and proxy checks | Validated data, assumptions, scenario registry |
 | **S2 — Portfolio model** | What is an economically valid decision? | Binary ETF blocks, cash residual, Markowitz mean–variance, turnover cost | Objective and allocation-identity tests |
-| **S3 — QUBO/Ising** | How is the financial objective encoded in a circuit? | QUBO algebra, Pauli-Z mapping, Hamiltonian construction | Q matrix, Ising coefficients, exhaustive energy equivalence |
-| **S4 — Classical baselines** | What is the true optimum and how hard is the problem? | Exact enumeration, simulated annealing, random feasible sampling | Ground truth for all tested cases and baseline distributions |
-| **S5 — QAOA** | Can a hybrid quantum/classical procedure favor better portfolios? | QAOA cost and mixer operators, p=1/2, COBYLA, noiseless/noisy simulations | Parametrized circuits, optimization traces, simulation results |
-| **S6 — Hardware** | What survives execution on a real processor? | Qiskit Runtime / Sampler, hardware-aware transpilation, repeated shots and controls | Backend metadata, job IDs, raw counts, circuit metrics |
-| **S7 — Results** | What did the device achieve, including financial relevance? | Exact optimization gaps, success probabilities, confidence intervals, cash/turnover diagnostics | Tables, plots, ablation comparisons, limitations |
+| **S3 — QUBO/Ising** | How is the financial objective encoded in a circuit? | QUBO algebra, Pauli-Z mapping, dense pairwise coupling analysis | Q matrix, Ising coefficients, complete 256-bitstring energy equivalence, logical coupling count |
+| **S4 — Classical baselines** | What is the true optimum and how hard is the problem? | Exact enumeration, simulated annealing, random feasible sampling; optional 10–12-asset simulator-only check | Ground truth including ties, baseline distributions and honest scale limits |
+| **S5 — QAOA** | Can a hybrid quantum/classical procedure favor better portfolios? | QAOA cost and mixer operators, p=1/2, COBYLA, noiseless/noisy simulations, angle-sensitivity analysis | Parametrized circuits, optimization traces, frozen angles and optional limited hardware adjustment |
+| **S6 — Hardware** | What survives execution on a real processor? | Qiskit Runtime / Sampler, routed gate/depth audit, pre-registered runs, repeated shots and controls | Calibration/context logs, physical mapping, native two-qubit gates, SWAP overhead where measurable, job IDs and raw counts |
+| **S7 — Results** | What did the device achieve, including financial relevance? | Exact gaps, optimal-hit probability, uncertainty across shots/runs, cash and turnover discrepancies | Matched comparisons, hardware-noise/depth/angle ablations, decision-level figures and limitations |
 | **S8 — Publication** | Can the claims be verified and reproduced? | Manuscript drafting, related work, reproducibility audit | Conference paper, slides, public code and experiment log |
 
 ### Three distinct optimization layers
@@ -72,6 +74,24 @@ flowchart TD
 - **Portfolio decision optimization (`S2–S4`):** choose a binary portfolio `x` that minimizes the financial objective.
 - **Quantum approximate optimization (`S5–S6`):** use a QAOA circuit to produce a distribution over portfolio bitstrings.
 - **Classical QAOA parameter optimization (`S5`):** tune circuit angles `gamma` and `beta` using COBYLA (or an optional alternative). COBYLA **does not directly choose ETF holdings**.
+
+---
+
+### Reviewer-risk response and scope priorities (methodology revision, 2026-11-10)
+
+The following risks were identified during project review. They affect the **experimental method**, not the underlying S1 v1.4 asset universe or residual-cash formulation.
+
+| Reviewer concern | Response | Priority for QAIO |
+|---|---|---|
+| **Eight qubits / only 256 states** may appear toy-sized | Make the study explicitly an **exactly auditable hardware experiment**; report runtime honestly, never claim quantum advantage; assess 10–12 assets in **simulation only** if feasible | **Required framing**; larger simulation **optional** |
+| **12.5% fixed ETF blocks** are coarse versus continuous Markowitz weights | Call this a **discrete selection and allocation policy**, not general optimal-weight portfolio construction; note the limited feasible investment set | **Required** |
+| **Dense covariance graph** creates routing and error overhead | Count up to 28 logical pairwise `ZZ` couplings per cost layer; report the *transpiled* native two-qubit gates, depth, physical layout and routing/SWAP overhead | **Required** |
+| **Simulation-trained angles** may be poor on noisy hardware | Compare frozen simulation angles with a small, pre-specified local hardware-based adjustment if budget permits; otherwise disclose the absent ablation | Frozen-angle test **required**; refit **desirable** |
+| **Financial outcomes are more useful than only quantum energy** | Report exact-optimum hit rate, distribution-level and selected-portfolio cost, cash allocation, turnover, and decision mismatch | **Required** |
+| **Reproducibility / calibration drift** | Lock scenario manifests and run budgets before final QPU tests; save calibration context, backend, layout, software, job IDs, counts and reruns | **Required** |
+| **Historical leakage or proxy splicing** | Keep observed-ETF experiments separate from any 2008 proxy reconstruction, and respect data-availability dates | **Required** |
+
+**Scope guardrail.** A 16-qubit *two-bit-per-ETF* extension is **not a free scalability test**: unrestricted multi-bit ETF weights may exceed 100% and require a new budget encoding or feasibility rule. It would also change the decision space. Prefer a 10–12-asset **one-bit-per-asset simulator-only** extension, using a documented, consistent fixed-block/cash convention, if time remains. Neither is mandatory for the December submission. A computationally verified 256-state objective does **not** mean the continuous `gamma, beta` parameter landscape has been exhaustively searched.
 
 ---
 
@@ -149,7 +169,7 @@ $$
 
 The residual cash earns the assumed risk-free return over the holding period. It requires **no extra qubit**. All `2^8 = 256` bitstrings correspond to valid portfolios, so **no cardinality penalty is needed in the primary model**.
 
-**Limitations:** Holdings are quantized in 12.5% blocks and cannot take arbitrary continuous weights. The cash return is modeled as deterministic over the evaluation horizon. Cash is not a ninth selectable ETF. An all-cash optimum is allowed and should be correctly detected.
+**Limitations:** Holdings are quantized in 12.5% blocks and cannot take arbitrary continuous weights. This is an intentionally coarse **discrete portfolio policy**, not the continuous Markowitz efficient frontier or an economically optimal weighting scheme. The cash return is modeled as deterministic over the evaluation horizon. Cash is not a ninth selectable ETF. An all-cash optimum is allowed and should be correctly detected. Comparing this policy to a conventional continuous-weight allocation requires a separately labeled financial benchmark, not a quantum-performance claim.
 
 ### 3.4 Buy, sell, and hold from binary states
 
@@ -246,6 +266,10 @@ This produces a diagonal **cost Hamiltonian** `H_C`, composed of constant, `Z_i`
 3. All 256 Ising basis-state energies equal the QUBO costs up to the stated constant.
 4. The exact argmin is unchanged by the transformation.
 5. All-cash and previously-held all-cash states receive the correct cost and turnover treatment.
+6. Report any **degenerate** minimum (several bitstrings can share the lowest objective); retain the complete set of optimal portfolios for S7.
+7. Under a generally dense `8 × 8` covariance matrix, there are up to **28 distinct pairwise `ZZ` couplings per QAOA cost layer**. Record the nonzero logical interaction count before physical routing; small/zero couplings and compiler simplification can change the realized implementation.
+
+**Hardware complexity warning:** On IBM's limited-connectivity topology, the logical all-to-all cost graph may require routing operations. Actual transpiled CNOT/ECR/CZ-equivalent counts, SWAP count where attributable, physical layout and circuit depth must be *measured*, not inferred by multiplying 28 by `p`. Energy-scale normalization and QAOA angle conventions must be fixed across scenarios and documented.
 
 ---
 
@@ -257,7 +281,9 @@ This produces a diagonal **cost Hamiltonian** `H_C`, composed of constant, `Z_i`
 
 **Random bitstring baseline.** Sample portfolios without using cost information to establish a simple control distribution. In Option C, every sampled bitstring is financially feasible, although not necessarily attractive.
 
-Use these to distinguish **good absolute portfolio quality** from **good quantum-algorithm performance**.
+Use these to distinguish **good absolute portfolio quality** from **good quantum-algorithm performance**. Exact enumeration is the transparent oracle, not a competitive timing claim at this size. In a uniform random baseline the probability of an exact hit is `m/256`, where `m` is the number of tied optima.
+
+**Optional scale diagnostic:** If budget allows, repeat the one-bit formulation for **10 or 12 assets in simulation only**, documenting its allocation block and residual-cash rule separately (e.g., `w_i=x_i/n`). Treat this as a qualitative robustness check, **not evidence of quantum advantage or practical scaling**. Do not introduce a 16-bit flexible-weight encoding without explicitly handling the capital-budget feasibility problem.
 
 ---
 
@@ -278,9 +304,11 @@ A **classical optimizer (initially COBYLA)** adjusts the angles `gamma` and `bet
 2. Run noiseless statevector/sampling simulation at `p=1`, then `p=2`.
 3. Tune angles with COBYLA using documented initialization, bounds/conventions, seeds, and evaluation budgets.
 4. Check noisy simulation using a documented device-inspired noise model where feasible.
-5. Freeze a small number of pre-specified circuit/angle configurations for the real-QPU study.
+5. Freeze a small number of **pre-specified simulation-optimized angle configurations** for the real-QPU study.
+6. Inspect the finite **angle landscape** in simulation using grids/slices and local sensitivity probes; never claim continuous-angle exhaustive verification.
+7. If hardware time remains, compare **simulation-frozen** angles with a **small hardware-aware local search** (or SPSA) using a fixed job/shot budget, plus an **independent final evaluation** so the refit is not judged on its training measurements.
 
-**Optional extension:** SPSA or batched pattern search for noisy, queue-mediated quantum evaluations, after the baseline is established. Do not conflate improvements in classical angle tuning with a new portfolio optimization formulation.
+**Optimizer separation:** COBYLA optimizes QAOA angles, not ETF holdings. Hardware parameter refinement is an **ablation**, not a prerequisite for all findings. If it is not run, state explicitly that physical-device performance uses simulation-frozen angles; do not imply those angles were hardware-optimized. SPSA or batched pattern search remains optional, and any comparison must account for matched job and shot budgets. Do not conflate improvements in angle tuning with a new portfolio optimization formulation.
 
 ---
 
@@ -288,15 +316,22 @@ A **classical optimizer (initially COBYLA)** adjusts the angles `gamma` and `bet
 
 Primary execution platform: **IBM Quantum via Qiskit Runtime** (with a possible qBraid pathway if appropriate access is available).
 
+**Pre-hardware feasibility gate:** For each `p=1,2` circuit, build the logical cost terms, transpile to the *actual chosen backend* and inspect the physical depth, layout, native two-qubit gate counts and routing overhead **before** reserving significant QPU budget. If the signal is likely overwhelmed, reduce the hardware scenario set and be explicit about that decision; never silently cherry-pick successful jobs.
+
+**Protocol lock:** Before final (non-pilot) QPU measurements, commit a dated, read-only **experiment manifest** recording dataset cutoff, scenario IDs, `lambda`, `tau`, previous holdings, exact optima, QAOA angles, depth, transpilation seed/options, planned shots, repetitions, controls and budget. Pilot studies may inform the protocol but must be labeled separately from final confirmatory runs. Save any deviations with reasons.
+
 Record for each experiment:
 
 - Backend name, calibration timestamp or snapshot, relevant coupling information, and SDK/runtime versions.
-- Circuit depth before/after transpilation, physical qubit layout, one-/two-qubit gate counts, and measurement map.
+- Circuit depth **before and after transpilation**, physical qubit layout, native one-/two-qubit gate counts, number of logical `ZZ` terms, and routing/SWAP overhead when identifiable; record the measurement-bit mapping.
 - QAOA depth, angle parameters, `lambda`, `tau`, return-estimation date, prior holdings, and random seeds.
 - Shots, IBM job IDs, job status, submission/completion timing, and raw bitstring counts.
 - Any readout mitigation, post-processing, or omitted/discarded runs, fully disclosed.
 
-**Controls:** Repeat at least one fixed circuit to assess drift; compare with noiseless predictions and a clearly defined uninformative/random control. Pre-register the key configurations before hardware runs if possible. Avoid claiming real-hardware performance from simulator-only evidence.
+**Controls:** Repeat at least one fixed circuit to assess drift; compare with noiseless predictions and a defined uninformative/random control. A `gamma=0` cost-ablated control is useful **only if its physical compiled circuit is genuinely comparable**; compilers may remove zero-angle gates and change the depth. Report control gate counts rather than assuming matched depth. Preserve measurement shots and shot allocation by circuit. Do not claim hardware performance based on simulator-only evidence.
+
+**Angle ablation (desirable):** Evaluate the *same* frozen simulation angles and a small hardware-refined candidate at matched depths and shots, and validate each with held-out final measurements. Log the optimization overhead separately from the evaluation shots. A lack of QPU access to this ablation is a limitation, not evidence of robustness.
+
 
 The quantum program must **measure bitstrings and evaluate their actual financial costs**, not interpret a single expected energy as an investable portfolio.
 
@@ -314,18 +349,23 @@ The quantum program must **measure bitstrings and evaluate their actual financia
 | Execution environment | Noiseless / noisy / real hardware | Attribute device-related degradation |
 | Historical rebalance date | Pre-specified dates within validated 2012–2025 primary period | Check sensitivity to market regime/data |
 
-A complete grid may be too expensive on real hardware. Evaluate a wider grid classically and in simulation, then a **pre-specified reduced subset** on the QPU within available access/budget. Report which cells were run and which were not.
+A complete grid may be too expensive on real hardware. Evaluate a wider grid classically and in simulation, then a **pre-specified reduced subset** on the QPU within available access/budget. Report which cells were run and which were not. To test financial *decision boundaries*, include at least one scenario where the exact oracle changes its cash or trading decision, if such a scenario is found without ex-post cherry-picking; lock the selection rule before QPU measurement.
 
 ### Primary outcome measures
 
 - **Best-sampled cost gap:** `C(best_measured) - C(exact_optimum)`; report both absolute and a consistently normalized gap when meaningful.
 - **Success probability:** fraction of shots returning an exact optimal bitstring (include ties); optionally probability within an `epsilon` cost tolerance.
 - **Expected sampled objective:** mean cost across measured bitstrings (with sampling uncertainty).
-- **Financial decision deviation:** absolute cash-weight difference, turnover difference, differences in estimated return and volatility relative to the exact-optimal portfolio.
+- **Financial decision deviation:** absolute cash-weight difference, turnover difference, differences in estimated return and volatility relative to the exact-optimal portfolio(s). Where optima are tied, report the **range** of optimal financial attributes or distance to the *nearest* financially equivalent optimum; do not designate an arbitrary tied portfolio as the unique truth.
+- **Two distinct decision summaries:** (i) **measurement-distribution** averages and probabilities, describing a typical shot; (ii) a **selected portfolio** under a declared selection rule (e.g., lowest cost among observed samples), describing a possible post-processed decision. Never mix the two or label a best-observed-after-many-shots result as a single-shot success.
+- **Physical versus logical overhead:** expected and best-observed objective versus number of two-qubit native gates, routed depth, shots, wall-clock time and jobs.
 - **Robustness:** variability across runs, circuit depth, parameter initializations, and data scenarios.
 - **Resource usage:** shots, evaluations, submitted jobs, transpiled depth/two-qubit gates, and observed wall-clock time.
 
-Avoid an unqualified approximation ratio when objective values can be negative or have arbitrary constant offsets. Prefer cost gaps and success probabilities.
+**Measurement and uncertainty protocol:** Estimate success probability from the fraction of measurements matching **any** exact optimal bitstring. Report shot-based uncertainty (e.g., binomial/Wilson intervals), and use separate runs/dates as the unit when discussing between-run/device variability. Individual shots within a single hardware calibration are not independent replications of device conditions. If selecting the best bitstring among many measured shots, state that this relies on **classical evaluation of observed candidate costs** and account for the number of shots in comparisons.
+
+Avoid an unqualified approximation ratio when objective values can be negative or have arbitrary constant offsets. Prefer cost gaps and success probabilities. A solution can have a small objective gap yet a materially different cash weight; report both. Observing a cash-heavy optimum is **not** evidence of successful quantum optimization unless the measured distribution/selected policy agrees with the classical oracle.
+
 
 ### Testable hypotheses (not conclusions)
 
@@ -344,7 +384,21 @@ Keep the earlier formulation as a controlled **secondary diagnostic**, rather th
 | **B — Fixed cardinality, same blocks** | Exactly 4 ETFs × 12.5% | Always 50% | Feasible-set restriction and penalty effects |
 | **C — Fully invested conventional reference** | Exactly 4 ETFs × 25% | 0% | Different investment policy; contextual comparator |
 
-**Interpretation warning:** Models A, B, and C do **not** optimize the same feasible universe or identical exposure policy. Differences in cash, risk, and return do not by themselves establish quantum superiority or a clean effect of constraint penalties. For a pure encoding/penalty experiment, compare implementations with a **matched feasible objective**.
+**Interpretation warning:** Models A, B, and C do **not** optimize the same feasible universe or identical exposure policy. Differences in cash, risk, and return do not by themselves establish quantum superiority or a clean effect of constraint penalties. For a pure encoding/penalty experiment, compare implementations with a **matched feasible objective**. Model B's cardinality penalty introduces a different objective landscape, and may also change physical cost-layer gate structure. Model C is **contextual**, not a matched quantum-algorithm baseline.
+
+### Required contrasts versus desirable additions
+
+| Experiment | Status | Why it matters |
+|---|---|---|
+| Exact oracle for **all 256** bitstrings and each selected financial scenario | **Required** | Verifies every reported optimality claim |
+| Noiseless QAOA `p=1,2` versus exact oracle | **Required** | Separates algorithmic approximation error from hardware noise |
+| Real-QPU QAOA with fixed angles, recorded gate/depth and repeated shots | **Required** | Establishes physical-device evidence |
+| Financial decision metrics (cash, turnover, return, variance) and confidence intervals | **Required** | Connects quantum performance to investment decisions |
+| Classical random and simulated-annealing comparisons | **Required** | Prevents comparisons against only an ideal exact oracle |
+| Matched noisy simulator and limited hardware angle adjustment | **Desirable** | Separates noise sensitivity from parameter mismatch |
+| 10–12-asset simulator-only sensitivity check | **Optional** | Modestly extends beyond eight-qubit instance |
+| Distinct 2008–2009 index-proxy experiment; 16-qubit flexible-weight model | **Deferred** | Avoids data and encoding scope creep before deadline |
+
 
 ---
 
@@ -353,11 +407,12 @@ Keep the earlier formulation as a controlled **secondary diagnostic**, rather th
 1. **Introduction and related work:** Background, financial motivation, precise gap, falsifiable research question, prior quantum portfolio work.
 2. **ETF portfolio specification and objective (`S1–S2`):** Data, residual cash identity, binary allocations, mean–variance and trading costs.
 3. **QUBO/Ising and optimization methods (`S3–S5`):** Transformations, exact/simulated-annealing baselines, QAOA circuit, classical angle tuning.
-4. **Experimental design and hardware (`S6`):** Dataset partitions, pre-specified scenarios, QPU, shots, cost controls and reproducibility.
-5. **Results (`S7`):** Exact optimality gaps, distributions, financial decision consistency, noise/circuit-depth sensitivity, classical comparisons.
+4. **Experimental design and hardware (`S6`):** Dataset partitions, locked scenario manifests, connectivity/transpilation audit, QPU settings, controls, shots and reproducibility.
+5. **Results (`S7`):** Exact optimality gaps, shot-level success probabilities, cash/turnover mismatches, noise/depth/optional angle ablations, and classical comparisons.
 6. **Discussion and conclusion (`S7–S8`):** Interpretation, non-advantage caveat, limitations, reproducibility and extensions.
 
-**Candidate title:** *Cash-Aware ETF Portfolio Rebalancing with QAOA: An Experimental Study on Real Quantum Hardware*
+**Candidate title:** *Hardware Noise and Financial Decision Reliability in Cash-Aware QAOA ETF Rebalancing*  
+**Alternative (more descriptive):** *Cash-Aware ETF Portfolio Rebalancing with QAOA: A Controlled Benchmark on Real Quantum Hardware*
 
 A follow-on **Financial Analysts Journal** study, if justified and permitted under journal prior-publication rules, would require a **substantially new contribution**, including broader out-of-sample portfolio evaluation, realistic execution assumptions, and stronger continuous-weight classical comparisons—not merely a revised conference manuscript.
 
@@ -371,8 +426,8 @@ A follow-on **Financial Analysts Journal** study, if justified and permitted und
 | **Nov 13–16** | S3–S4: QUBO plus exact benchmarks | 256-bitstring consistency tests; exact optima; annealing baseline |
 | **Nov 17–21** | S5: QAOA simulation | Working circuits, COBYLA traces, p=1/2 comparison |
 | **Nov 22** | **QAIO go/no-go review** | Validated simulation, coherent claim, hardware access and a credible path to submission |
-| **Nov 22–26** | S6: targeted real IBM QPU runs | Real job IDs, raw counts, controls and reproducibility log |
-| **Nov 27–30** | S7: analysis | Verified comparisons, plots, uncertainty, honest limitations |
+| **Nov 22–26** | S6: targeted real IBM QPU runs | Pre-registered manifests, actual routed gate/depth measurements, job IDs, raw counts and controls; optional held-out angle-refit check |
+| **Nov 27–30** | S7: analysis | Verified optimal-hit rates, cash/turnover deviations, transpilation-cost figures, shot/run uncertainty, honest limitations |
 | **Dec 1–3** | S8: finalize and submit **QAIO 2027** if ready | Complete manuscript with actual supporting evidence |
 | **Dec 11** | **Lab presentation** | 5–7 slide preview: submitted findings *or* defensible work in progress |
 | **Mar 25, 2027** | **QUANTICS 2027 fallback** | Expanded, mature conference submission if QAIO was missed; verify deadline |
@@ -415,9 +470,12 @@ qaoa-portfolio-lab/
 ├── tests/
 │   ├── test_portfolio_budget.py
 │   ├── test_qubo_energy_equivalence.py
-│   └── test_exact_solver.py
+│   ├── test_exact_solver.py
+│   ├── test_optimal_ties_and_metrics.py
+│   └── test_transpilation_audit.py
 ├── experiments/
-│   ├── manifests/               # immutable run definitions
+│   ├── manifests/               # locked final QPU protocols; label pilots
+│   ├── transpilation/           # gate counts, depth, qubit layouts
 │   └── logs/                    # QPU job metadata, counts, audit trail
 ├── results/
 │   ├── tables/
@@ -430,8 +488,8 @@ qaoa-portfolio-lab/
 
 ### Reproducibility and security
 
-- Store **experiment parameters, versions, seeds, backend metadata and job IDs** with each result.
-- Keep raw count data in a format that permits independent recomputation of every plot.
+- Store **experiment parameters, versions, seeds, backend calibration context, physical layout, routed/native gate counts and job IDs** with each result.
+- Keep raw count data and locked pre-run manifests in formats that permit independent recomputation of every plot; distinguish pilot, final and follow-up runs, and document exclusions.
 - **Never commit IBM API keys, cloud credential files, tokens, or `.env` secrets**. Use environment variables or local credential storage excluded by `.gitignore`.
 - Respect market-data licensing before publishing raw prices; public notebooks may download reproducible data instead.
 - Clearly tag simulated results versus results actually obtained on a physical quantum processor.
@@ -473,20 +531,23 @@ Review source articles and bibliographic metadata again when writing the formal 
 - [ ] Data are reproducible, aligned, and free from known look-ahead leakage; ETF inception dates and 60-month lookback eligibility are validated.
 - [ ] The 2005–2025 historical archive is preserved; primary 2012–2025 ETF evidence is kept separate from any optional proxy-based 2008–2009 crisis experiment.
 - [ ] Cash plus ETF allocations equal 100% for all 256 bitstrings.
-- [ ] QUBO/Ising transformations reproduce the original objective for all bitstrings.
+- [ ] QUBO/Ising transformations reproduce the original objective for all 256 bitstrings; optimum ties are documented. The continuous QAOA parameter landscape is not misrepresented as exhaustively verified.
 - [ ] Exact classical optimum and secondary benchmarks are documented for each experimental scenario.
 - [ ] QAOA parameter optimization is reproducible in noiseless simulation.
-- [ ] At least one complete, verified physical quantum experiment has raw counts, job IDs, and controls.
-- [ ] Hardware-versus-classical results include uncertainty and clear cost/quality measurements.
+- [ ] At least one complete, verified physical quantum experiment has **locked protocol, raw counts, job IDs, controls, physical qubit layout, transpiled two-qubit gate counts and depth**.
+- [ ] Hardware-versus-classical results include **shot-based uncertainty, across-run limits, success probability, cash/turnover deviation and a clear physical-resource audit**.
+- [ ] Frozen simulation angles are clearly identified; any hardware-adjusted angles are evaluated on independent shots/jobs and optimization overhead is reported, or the ablation is explicitly marked unperformed.
+- [ ] Any 10–12-asset simulation is clearly labeled optional; no unsupported 16-qubit flexible-allocation or quantum-advantage claim is made.
 - [ ] Paper accurately distinguishes established techniques from its empirical contribution.
 - [ ] Limitations and any missing experiments are explicit; no unsupported quantum-advantage claim is made.
 - [ ] A 5–7 slide laboratory presentation is ready for December 11.
 
 ---
 
-**Project convention:** `QPO S1 v1.4` is the current working financial specification; `S1–S8` are stable workflow labels. Scope changes should be recorded explicitly in the repository rather than silently replacing earlier assumptions.
+**Project convention:** `QPO Master Framework v1.5` is the current research-method version, while **`S1 v1.4` remains the unchanged financial/data specification**. `S1–S8` are stable workflow labels. Scope changes should be recorded explicitly in the repository rather than silently replacing earlier assumptions.
 
 **Scope change log**
 
+- **Master Framework v1.5 (2026-11-10):** Integrated peer-review risk analysis into S3–S7 without altering S1 v1.4: exact discrete-state verification vs continuous QAOA angles; quantified dense Ising interactions and added physical transpilation/routing audit; formalized frozen-versus-optional-hardware-refined parameter ablation; required financial decision metrics, uncertainty and optimal-tie handling; locked pre-QPU manifests; distinguished mandatory eight-qubit evidence from optional 10–12-asset simulator checks; explicitly deferred constrained 16-qubit weight encodings.
 - **S1 v1.4 (2026-11-09):** Extended the data archive to 2005–2025; identified 2012–2025 as the primary ETF experimental period subject to complete 60-month lookback eligibility; reserved a distinct, proxy-validated 2008–2009 crisis analysis as optional. No changes to the eight-ETF/residual-cash decision model or S2–S8 workflow.
 - **S1 v1.3:** Established the eight-ETF, 12.5%-block, cash-aware Markowitz/QAOA study and controlled experimental design.
