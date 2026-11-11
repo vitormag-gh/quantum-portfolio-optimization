@@ -1,0 +1,18 @@
+{
+  "archive_start": "2005-01-01",
+  "download_start": "2004-12-01",
+  "archive_end_inclusive": "2025-12-31",
+  "download_end_exclusive": "2026-01-01",
+  "evaluation_start": "2012-01-01",
+  "evaluation_end_inclusive": "2025-12-31",
+  "rolling_months": 60,
+  "market_data_provider": "Yahoo Finance via yfinance",
+  "market_data_field": "auto-adjusted daily close (dividends/splits-adjusted)",
+  "rf_source": "FRED GS3M, 3-month Treasury constant maturity monthly average, annualized investment-basis percent",
+  "rf_convention": "lag GS3M one calendar month; effective monthly proxy = (1+annual_yield/100)^(1/12)-1",
+  "base_currency": "USD",
+  "frequency": "monthly",
+  "core_u8": ["SPY", "IWM", "VEA", "VWO", "IEF", "LQD", "TIP", "VNQ"],
+  "extra_u10": ["QQQ", "EFA"],
+  "extra_u12": ["GLD", "HYG"]
+}

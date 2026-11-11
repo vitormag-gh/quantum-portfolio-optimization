@@ -1,0 +1,8 @@
+numpy>=1.26,<3
+pandas>=2.2,<4
+requests>=2.31,<3
+yfinance>=0.2.65,<1
+matplotlib>=3.8,<4
+jupyterlab>=4,<5
+nbformat>=5.10,<6
+pytest>=8,<10
