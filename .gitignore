@@ -1,6 +1,8 @@
 #files
 readme_old.md
-
+Env_test_qiskit_account.py
+key.py
+.env
 
 # Raw and processed market data are local artifacts, not invented/sample data.
 data/raw/*.csv
