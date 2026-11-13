@@ -10,3 +10,4 @@ scipy>=1.11,<2
 # Qiskit v2, with IBM client-side Sampler v0.50+
 qiskit>=2.4,<3
 qiskit-ibm-runtime>=0.50,<1
+
