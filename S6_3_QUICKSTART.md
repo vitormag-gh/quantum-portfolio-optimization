@@ -1,3 +1,8 @@
+7.1 - results
+python scripts/probe_qiskit_readout.py
+python scripts/audit_s7_1.py --project-root 
+
+
 # Quantum Portfolio Optimization — S6.3 Quick Start
 
 Extract the ZIP **into your existing project root** (not into a new project). Your completed S6/S6.2 runs and all financial data remain untouched.
