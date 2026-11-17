@@ -1,4 +1,0 @@
-scenario,jobs,mean_difference,bootstrap95_lower,bootstrap95_upper,positive_p1_jobs,negative_p1_jobs,identical_layout_depth_pairs,caution
-L0_T0,8,-0.0050048828125,-0.013671875,0.002685546875,3,5,8,job-bootstrap exploratory; runs clustered in one calendar day
-L10_T0.005,8,0.024658203125,0.018798828125,0.030029296875,8,0,0,job-bootstrap exploratory; runs clustered in one calendar day
-L3_T0.001,12,0.06306966145833333,0.050374348958333336,0.07576497395833333,12,0,0,job-bootstrap exploratory; runs clustered in one calendar day

@@ -1,3 +1,26 @@
+general compress command:
+
+Compress-Archive `
+  -Path .\results\S7_2 `
+  -DestinationPath .\S7_2_complete_results.zip `
+  -Force
+
+7.3 - 
+python scripts/run_s7_3.py --prepare
+python scripts/run_s7_3.py --account-name Vitor-free-ibm --available-ru 6.0 --max-jobs 1 --confirm-hardware-run
+python scripts/run_s7_3.py --account-name Vitor-free-ibm --available-ru 6.0 --max-jobs 3 --confirm-hardware-run
+
+python scripts/plot_s7_3.py
+
+python scripts/run_s7_3.py --account-name Vitor-free-ibm --available-ru 3.98 --max-jobs 1 --confirm-hardware-run
+
+7.2 - 
+python scripts/run_s7_2.py --dry-run
+python scripts/run_s7_2.py --account-name Vitor-free-ibm --max-jobs 1 --confirm-hardware-run
+python scripts/run_s7_2.py --account-name Vitor-free-ibm --max-jobs 4 --confirm-hardware-run
+python scripts/run_s7_2.py --account-name Vitor-free-ibm --confirm-hardware-run
+python scripts/plot_s7_2.py
+
 7.1 - results
 python scripts/probe_qiskit_readout.py
 python scripts/audit_s7_1.py --project-root 

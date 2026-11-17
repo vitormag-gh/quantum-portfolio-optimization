@@ -176,6 +176,92 @@ def status(root,plan):
     if completed:print('Recorded IBM jobs:', ', '.join(str(r.get('job_id')) for _,r in completed))
     return completed,unresolved,pending
 
+def read_job_ru(job):
+    """Return finalized standard QPU usage in RUs, or (None, reason).
+
+    IBM SDK releases differ: older RuntimeJob.usage() reports seconds,
+    newer releases also accept resource_units=True. Prefer provider metrics
+    when they explicitly label the unit and billing calculation as complete.
+    Never guess from a time estimate.
+    """
+    metrics_error = None
+    try:
+        metrics = job.metrics()
+        usage = metrics.get('usage') if isinstance(metrics, dict) else None
+        if isinstance(usage, dict):
+            if str(usage.get('status', 'complete')).lower() != 'complete':
+                return None, 'provider billing calculation still pending'
+            value = usage.get('value')
+            if usage.get('unit') == 'resource_units' and value is not None:
+                amount = float(value)
+                if math.isfinite(amount) and amount > 0:
+                    return amount, 'job.metrics().usage.value (RU)'
+            secs = usage.get('qpu_charge_time_seconds')
+            if secs is not None:
+                amount = float(secs) / 60.0
+                if math.isfinite(amount) and amount > 0:
+                    return amount, 'job.metrics().usage.qpu_charge_time_seconds / 60'
+    except Exception as exc:
+        metrics_error = str(exc)
+
+    try:
+        value = job.usage(resource_units=True)
+        if isinstance(value, dict):
+            if value.get('unit') == 'resource_units':
+                value = value.get('value')
+            else:
+                value = value.get('resource_units')
+        amount = float(value) if value is not None else 0.0
+        if math.isfinite(amount) and amount > 0:
+            return amount, 'job.usage(resource_units=True)'
+    except TypeError:
+        # Older qiskit-ibm-runtime: usage() returns seconds.
+        pass
+    except Exception:
+        pass
+    try:
+        seconds = job.usage()
+        if isinstance(seconds, dict):
+            # Do not confuse unlabelled values with resource units.
+            seconds = seconds.get('qpu_charge_time_seconds', seconds.get('usage_time'))
+        amount = float(seconds) / 60.0 if seconds is not None else 0.0
+        if math.isfinite(amount) and amount > 0:
+            return amount, 'job.usage() seconds / 60'
+    except Exception as exc:
+        return None, f'usage not available: {exc}; metrics error={metrics_error}'
+    return None, 'provider has not returned finalized nonzero QPU usage'
+
+
+def reconcile_usage(root, plan, account):
+    """Read ONLY: query already completed IBM jobs for RU and update local receipts.
+
+    Does not submit, cancel, or alter a quantum job.
+    """
+    completed, unresolved, _ = status(root, plan)
+    if unresolved:
+        raise RuntimeError('Unresolved submissions exist. Inspect those IBM job IDs before proceeding.')
+    missing = [(i, r) for i, r in completed if r.get('actual_ru') is None]
+    if not missing:
+        print('Every completed block already has a reported RU usage.'); return
+    from qiskit_ibm_runtime import QiskitRuntimeService
+    service = QiskitRuntimeService(name=account) if account else QiskitRuntimeService()
+    for block, receipt in missing:
+        job_id = receipt.get('job_id')
+        if not job_id:
+            raise RuntimeError(f'Block {block} has no IBM job ID in receipt; cannot reconcile')
+        job = service.job(job_id)
+        ru, method = read_job_ru(job)
+        if ru is None:
+            print(f'Block {block}, IBM job {job_id}: RU still unavailable ({method}). '
+                  'Inspect IBM Workloads/Instances. No subsequent job will be submitted.')
+            continue
+        receipt['actual_ru'] = float(ru)
+        receipt['usage_source'] = method
+        receipt['usage_reconciled_utc'] = stamp()
+        write_json(root/DATA/'receipts'/f'block_{block:02d}.json', receipt)
+        print(f'RECONCILED block {block}, IBM job {job_id}: {ru:.6f} RU ({method})')
+
+
 def execution_list(plan,block):
     seq=[v for v in plan['variants'] for _ in range(REPEATS)]
     random.Random(20261116+block).shuffle(seq)
@@ -241,13 +327,12 @@ def hardware_one(root,plan,block,account):
         csvpath=out/f'block_{block:02d}_metrics.csv'
         write_json(rawpath,raw)
         pd.DataFrame(records).to_csv(csvpath,index=False)
-        ru=None
-        try:
-            ru=job.usage(resource_units=True)
-            if isinstance(ru,dict):ru=ru.get('resource_units',ru.get('usage'))
-            ru=float(ru) if ru is not None else None
-        except (AttributeError,TypeError,ValueError) as ex:print('[CAUTION] Cannot retrieve IBM RU:',ex)
+        ru, usage_source = read_job_ru(job)
+        if ru is None:
+            print(f'[CAUTION] IBM usage unavailable ({usage_source}). '
+                  'Block is complete; reconcile later before submitting another block.')
         receipt.update({'status':'complete','finished_utc':stamp(),'actual_ru':ru,
+                        'usage_source':usage_source,
                         'outputs':[rel(root,rawpath),rel(root,csvpath)]})
         write_json(rpath,receipt)
         print(f'Completed block {block}, IBM job {jid}, actual reported RU={ru}')
@@ -262,6 +347,7 @@ def main(argv=None):
     parser.add_argument('--root',type=Path,default=ROOT)
     parser.add_argument('--prepare',action='store_true',help='Create frozen QPY variants without IBM access')
     parser.add_argument('--status',action='store_true',help='Offline job status')
+    parser.add_argument('--reconcile-usage',action='store_true',help='READ ONLY: query actual IBM RU for completed blocks; never submits jobs')
     parser.add_argument('--account-name',default='Vitor-free-ibm')
     parser.add_argument('--available-ru',type=float,help='Current available RU according to your IBM account; required for hardware')
     parser.add_argument('--max-total-ru',type=float,default=MAX_LOCAL_ESTIMATE_RU,help='Local upper budget for estimated campaign usage, NOT an IBM enforced cap')
@@ -269,6 +355,12 @@ def main(argv=None):
     parser.add_argument('--confirm-hardware-run',action='store_true')
     args=parser.parse_args(argv)
     root=args.root.resolve()
+    if args.reconcile_usage:
+        pfile=root/DATA/'s73_plan.json'
+        if not pfile.exists(): raise FileNotFoundError('No S7.3 plan; run --prepare first')
+        plan=read_json(pfile); validate(root,plan)
+        reconcile_usage(root,plan,args.account_name)
+        return 0
     if args.status:
         pfile=root/DATA/'s73_plan.json'
         if not pfile.exists():print('No S7.3 plan. Run --prepare first.');return 0
@@ -291,29 +383,46 @@ def main(argv=None):
     estimate_per=estimate_ru(blocks=1)
     selected=pending[:args.max_jobs]
     if not selected:print('Nothing pending.');return 0
-    effective_budget=min(args.max_total_ru,args.available_ru)
-    if (len(completed)+len(selected))*estimate_per > effective_budget:
-        raise RuntimeError(f'Selected workload quick estimate exceeds your entered RU budget {effective_budget:.2f}; reduce --max-jobs or revise after checking your balance')
+    # --available-ru is the *current* remaining balance, not the original campaign balance.
+    # Previous consumed RUs count against the campaign cap but must not be subtracted a
+    # second time from the provider's remaining RU balance.
+    if any(r.get('actual_ru') is None for _,r in completed):
+        raise RuntimeError('Completed job lacks usage. First run --reconcile-usage (no submissions).')
+    already_spent=sum(float(r['actual_ru']) for _,r in completed)
+    estimated_new=len(selected)*estimate_per
+    reserve=0.25
+    if estimated_new + reserve > args.available_ru:
+        raise RuntimeError(f'Estimated new workload {estimated_new:.2f} RU plus {reserve:.2f} RU '
+                           f'reserve exceeds CURRENT remaining balance {args.available_ru:.2f} RU')
+    if already_spent + estimated_new > args.max_total_ru:
+        raise RuntimeError(f'Campaign estimate exceeds local cap {args.max_total_ru:.2f} RU; '
+                           'review actual usage and budget before proceeding')
     lock=root/DATA/'s73_runner.lock'
     try: fd=os.open(lock,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
     except FileExistsError:raise RuntimeError('Another runner/stale lock found; check process before cleanup')
     with os.fdopen(fd,'w') as f:f.write(stamp())
     try:
+        spent_this_invocation=0.0
         for b in selected:
             complete,unresolved,_=status(root,plan)
-            consumed=sum(float(r['actual_ru']) for _,r in complete if r.get('actual_ru') is not None)
-            missing=sum(r.get('actual_ru') is None for _,r in complete)
-            if missing:
-                raise RuntimeError(f'{missing} previous job(s) lack RU readings. Check IBM quota manually before continuing.')
-            if consumed+estimate_per > effective_budget:
-                raise RuntimeError('Projected RU exceeds local available budget. Stop before next job.')
-            print(f'[{b}/{BLOCKS}] submitting 72 circuit executions × {SHOTS} shots; local projection {estimate_per:.2f} RU, actual may be greater')
+            if unresolved:
+                raise RuntimeError('Unresolved submission detected; no new submissions')
+            if any(r.get('actual_ru') is None for _,r in complete):
+                raise RuntimeError('Previous completed block lacks RU; run --reconcile-usage first')
+            consumed_total=sum(float(r['actual_ru']) for _,r in complete)
+            if spent_this_invocation+estimate_per+reserve > args.available_ru:
+                raise RuntimeError('Current remaining balance may be insufficient for next job')
+            if consumed_total+estimate_per > args.max_total_ru:
+                raise RuntimeError('Local campaign RU cap reached; no next submission')
+            print(f'[{b}/{BLOCKS}] submitting 72 circuit executions × {SHOTS} shots; '
+                  f'local projection {estimate_per:.2f} RU; actual may be greater')
             ru=hardware_one(root,plan,b,args.account_name)
             if ru is None:
-                print('STOP: no actual RU returned. Inspect IBM account quota before submitting another block.')
+                print('STOP: no finalized RU returned. Check IBM usage and run --reconcile-usage before another job.')
                 break
+            spent_this_invocation+=ru
             if ru>estimate_per*1.25:
-                print('STOP: actual RU >1.25× simple estimate. Reconsider remaining budget before more jobs.')
+                print('STOP: actual RU >1.25× simple estimate. Review remaining quota before more jobs.')
                 break
     finally:
         lock.unlink(missing_ok=True)
