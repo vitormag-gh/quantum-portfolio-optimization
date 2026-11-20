@@ -1,3 +1,23 @@
+$D = ".\QPO_B2B3_Controlled_Submission"
+
+python "$D\controlled_runner.py" plan
+python "$D\controlled_runner.py" check-local
+python "$D\controlled_runner.py" precheck --saved-account Vitor-free-ibm --available-ru 180
+python "$D\controlled_runner.py" precheck --saved-account Vitor-free-ibm --available-ru 180
+python "$D\controlled_runner.py" submit-one --saved-account Vitor-free-ibm --index 1 --available-ru 180 --authorize I_AUTHORIZE_ONE_IBM_JOB
+python "$D\controlled_runner.py" reconcile --saved-account Vitor-free-ibm
+python "$D\controlled_runner.py" plan
+python "$D\controlled_runner.py" reconcile --saved-account Vitor-free-ibm
+
+python run_remaining_campaign.py --check-only
+python run_remaining_campaign.py --through-job 15 --wait-between-epochs
+
+python QPO_B2B3_Preflight\verify_qiskit_locally.py
+python QPO_B2B3_Preflight\live_backend_readonly.py --saved-account Vitor-free-ibm
+Get-Content .\QPO_B2B3_Preflight\IBM_Live_Readonly_Preflight_Result.json -Raw
+
+
+
 general compress command:
 
 Compress-Archive `

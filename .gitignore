@@ -3,8 +3,22 @@ readme_old.md
 Env_test_qiskit_account.py
 key.py
 .env
+environment_A1.txt
+Env_test_qiskit_account.py
+load_s1_sqlite.py
+QPO_Remaining_Jobs_README.md
+QPO_Remaining_Jobs_SHA256SUMS.txt
+run_qpo.py
+run_remaining_campaign.py
+S6_3_QUICKSTART.md
+test_run_remaining_campaign.py
+load_s1_sqlite.py
+run_qpo_new.py
 
 # Raw and processed market data are local artifacts, not invented/sample data.
+QPO_B2B3_Controlled_Submission/
+QPO_B2B3_Controlled_Submission_20261119/
+QPO_B2B3_Preflight/
 data/raw/*.csv
 data/processed/*.csv
 data/processed/*.npz
