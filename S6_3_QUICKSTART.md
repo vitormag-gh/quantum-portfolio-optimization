@@ -93,3 +93,11 @@ Compress-Archive `
   -Path .\results\S6_3, .\results\S6 `
   -DestinationPath .\S6_S6_3_complete_results.zip `
   -Force
+
+
+
+
+Incorporate the financial diagnostics and classical benchmark results from Phase C.
+Add the gate-calibration findings from B1, including the limitations of the fidelity approximation.
+Include the optimizer-budget sensitivity analysis from Phase D.
+Strengthen the discussion of computational limitations, reproducibility, and financial interpretation.
